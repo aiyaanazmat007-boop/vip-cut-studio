@@ -1,10 +1,12 @@
 import os
 import re
 import sys
+import gc
 import json
+import glob
 import shutil
+import tempfile
 import subprocess
-from concurrent.futures import ThreadPoolExecutor
 import imageio_ffmpeg
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
@@ -13,7 +15,6 @@ from pydantic import BaseModel
 from youtube_transcript_api import YouTubeTranscriptApi
 from groq import Groq
 
-# API Key ab server ke Environment Variable se automatically uthegi
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "").strip()
 
 FFMPEG_PATH = imageio_ffmpeg.get_ffmpeg_exe()
@@ -36,7 +37,6 @@ if not os.path.exists(FONT_FILE):
             break
 
 def ensure_gta_samples():
-    """Generate 3 lightweight local GTA-themed vertical sample clips."""
     samples = [
         ("clips/gta_sample_1.mp4", "#1b0636", "#ff2a85", "#00f0ff", "VICE CITY NIGHT RUN"),
         ("clips/gta_sample_2.mp4", "#2b0924", "#ff7b00", "#facc15", "HIGH SPEED CHASE"),
@@ -75,27 +75,95 @@ ensure_gta_samples()
 
 class VideoRequest(BaseModel):
     url: str
-    num_clips: int = 20
+    num_clips: int = 5
     aspect_ratio: str = "9:16"
 
 def extract_video_id(url: str):
     match = re.search(r"(?:v=|\/|live\/)([0-9A-Za-z_-]{11})", url)
     return match.group(1) if match else None
 
-def get_transcript(video_id: str):
+def _parse_vtt_or_srt(content: str):
+    def to_sec(ts: str):
+        ts = ts.replace(",", ".").strip()
+        parts = ts.split(":")
+        if len(parts) == 3:
+            return float(parts[0]) * 3600 + float(parts[1]) * 60 + float(parts[2])
+        if len(parts) == 2:
+            return float(parts[0]) * 60 + float(parts[1])
+        return 0.0
+
+    items = []
+    blocks = re.split(r"\n\s*\n", content.strip())
+    for block in blocks:
+        lines = [ln.strip() for ln in block.splitlines() if ln.strip()]
+        time_line = next((ln for ln in lines if "-->" in ln), None)
+        if not time_line:
+            continue
+        m = re.match(r"([0-9:.]+)\s*-->\s*([0-9:.]+)", time_line)
+        if not m:
+            continue
+        start_s = to_sec(m.group(1))
+        end_s = to_sec(m.group(2))
+        dur_s = max(1.0, end_s - start_s)
+        idx_t = lines.index(time_line)
+        text_lines = lines[idx_t + 1:]
+        clean = re.sub(r"<[^>]+>", "", " ".join(text_lines))
+        clean = re.sub(r"\s+", " ", clean).strip()
+        if clean:
+            items.append({"start": start_s, "duration": dur_s, "text": clean})
+    return items
+
+def get_transcript(video_id: str, url: str):
     try:
         ytt_api = YouTubeTranscriptApi()
-        transcript = ytt_api.fetch(video_id, languages=['en', 'hi'])
-        return [
-            {"start": float(s.start), "duration": float(getattr(s, "duration", 3.0)), "text": str(s.text)}
-            for s in transcript
-        ]
+        if hasattr(ytt_api, "fetch"):
+            transcript = ytt_api.fetch(video_id, languages=["en", "hi"])
+            parsed = [
+                {
+                    "start": float(getattr(s, "start", 0)),
+                    "duration": float(getattr(s, "duration", 3.0)),
+                    "text": str(getattr(s, "text", "")),
+                }
+                for s in transcript
+            ]
+            if parsed:
+                return parsed
+        if hasattr(ytt_api, "list"):
+            for t in ytt_api.list(video_id):
+                fetched = t.fetch()
+                parsed = [
+                    {
+                        "start": float(getattr(s, "start", 0)),
+                        "duration": float(getattr(s, "duration", 3.0)),
+                        "text": str(getattr(s, "text", "")),
+                    }
+                    for s in fetched
+                ]
+                if parsed:
+                    return parsed
     except Exception:
-        transcript = YouTubeTranscriptApi.get_transcript(video_id, languages=['en', 'hi'])
-        return [
-            {"start": float(s["start"]), "duration": float(s.get("duration", 3.0)), "text": str(s["text"])}
-            for s in transcript
-        ]
+        pass
+
+    try:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_tmpl = os.path.join(tmpdir, "sub")
+            subprocess.run([
+                sys.executable, "-m", "yt_dlp",
+                "--skip-download",
+                "--write-auto-sub", "--write-sub",
+                "--sub-lang", "en,hi",
+                "--sub-format", "vtt/srt",
+                "-o", out_tmpl, url
+            ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+            for sf in glob.glob(os.path.join(tmpdir, "sub*")):
+                with open(sf, "r", encoding="utf-8", errors="ignore") as f:
+                    items = _parse_vtt_or_srt(f.read())
+                if items:
+                    return items
+    except Exception:
+        pass
+
+    return []
 
 def get_video_duration(video_path: str) -> float:
     res = subprocess.run([FFMPEG_PATH, "-i", video_path], capture_output=True, text=True)
@@ -118,11 +186,11 @@ def build_ass_subtitles(transcript_data: list, start_sec: float, end_sec: float,
     dialogues = []
 
     if aspect_ratio == "16:9":
-        play_x, play_y, font_size, margin_v, chunk_size = 1280, 720, 52, 65, 5
+        play_x, play_y, font_size, margin_v, chunk_size = 854, 480, 36, 45, 5
     elif aspect_ratio == "1:1":
-        play_x, play_y, font_size, margin_v, chunk_size = 1080, 1080, 56, 120, 4
+        play_x, play_y, font_size, margin_v, chunk_size = 720, 720, 38, 80, 4
     else:
-        play_x, play_y, font_size, margin_v, chunk_size = 608, 1080, 52, 185, 3
+        play_x, play_y, font_size, margin_v, chunk_size = 480, 854, 38, 140, 3
 
     for idx, item in enumerate(transcript_data):
         t_start = item["start"]
@@ -158,7 +226,7 @@ def build_ass_subtitles(transcript_data: list, start_sec: float, end_sec: float,
             )
 
     if not dialogues:
-        safe_title = re.sub(r"[\\{}\n]", " ", hook_title).strip().upper()[:45]
+        safe_title = re.sub(r"[\\{}\n]", " ", hook_title).strip().upper()[:40]
         dialogues.append(
             f"Dialogue: 0,0:00:00.20,{format_ass_time(min(4.0, clip_len))},Default,,0,0,0,,{{\\c&H0000FFFF&}}{safe_title}"
         )
@@ -171,7 +239,7 @@ WrapStyle: 1
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,Arial,{font_size},&H00FFFFFF,&H0000FFFF,&H00000000,&H90000000,-1,0,0,0,100,100,0,0,1,4,2,2,36,36,{margin_v},1
+Style: Default,Arial,{font_size},&H00FFFFFF,&H0000FFFF,&H00000000,&H90000000,-1,0,0,0,100,100,0,0,1,3,1,2,24,24,{margin_v},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -184,80 +252,83 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 def home():
     return FileResponse("index.html")
 
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
 @app.post("/api/clip")
 def create_clips(req: VideoRequest):
     if not GROQ_API_KEY:
-        raise HTTPException(status_code=500, detail="GROQ_API_KEY is not configured on the server.")
+        raise HTTPException(status_code=500, detail="GROQ_API_KEY is missing in Render Environment Variables.")
 
     video_id = extract_video_id(req.url)
     if not video_id:
         raise HTTPException(status_code=400, detail="Please enter a valid YouTube video URL.")
 
-    target_clips = max(1, min(25, int(req.num_clips)))
+    target_clips = max(1, min(20, int(req.num_clips)))
     ratio = req.aspect_ratio if req.aspect_ratio in ("9:16", "16:9", "1:1") else "9:16"
     ratio_tag = ratio.replace(":", "x")
 
-    try:
-        transcript_data = get_transcript(video_id)
-        lines = [f"[{int(t['start'])}s] {t['text']}" for t in transcript_data]
-        if len(lines) > 650:
-            step = len(lines) / 650
-            lines = [lines[int(i * step)] for i in range(650)]
-        formatted_text = "\n".join(lines)
-        if len(formatted_text) > 15000:
-            formatted_text = formatted_text[:15000]
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Transcript unavailable for this video: {str(e)}")
-
-    client = Groq(api_key=GROQ_API_KEY)
-    prompt = f"""
-    Analyze this YouTube transcript from start to finish and find EXACTLY {target_clips} distinct, non-overlapping viral-worthy hooks (each 25 to 55 seconds long).
-    Spread them across the entire video timeline so all {target_clips} clips are unique.
-    Return ONLY a valid JSON array with no extra text or markdown, like this:
-    [
-      {{"title": "Catchy Hook Title", "start": 45, "end": 85, "score": "95%"}}
-    ]
-    Transcript:
-    {formatted_text}
-    """
-    try:
-        models = [
-            m.id for m in client.models.list().data
-            if not any(x in m.id.lower() for x in ["whisper", "guard", "tts", "embed", "playai"])
-        ]
-        active_model = models[0]
-        chat_completion = client.chat.completions.create(
-            messages=[{"role": "user", "content": prompt}],
-            model=active_model,
-        )
-        raw_text = chat_completion.choices[0].message.content.strip()
-        start_idx = raw_text.find("[")
-        end_idx = raw_text.rfind("]") + 1
-        hooks = json.loads(raw_text[start_idx:end_idx])
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"AI hook detection failed: {str(e)}")
+    transcript_data = get_transcript(video_id, req.url)
 
     video_path = f"downloads/{video_id}.mp4"
     if not os.path.exists(video_path):
-        subprocess.run([
+        dl = subprocess.run([
             sys.executable, "-m", "yt_dlp",
             "--ffmpeg-location", FFMPEG_PATH,
-            "--concurrent-fragments", "4",
-            "-f", "best[height<=720][ext=mp4]/bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
+            "--no-playlist",
+            "--extractor-args", "youtube:player_client=android,web",
+            "-f", "best[height<=480][ext=mp4]/best[height<=720][ext=mp4]/best[ext=mp4]/best",
             "-o", video_path, req.url
-        ], check=True)
+        ], capture_output=True, text=True, timeout=120)
+        if dl.returncode != 0 or not os.path.exists(video_path):
+            err_msg = (dl.stderr or dl.stdout or "Download blocked by YouTube").strip().splitlines()[-1]
+            raise HTTPException(status_code=400, detail=f"YouTube download failed on cloud server: {err_msg}")
 
     duration = get_video_duration(video_path)
+
+    hooks = []
+    if transcript_data:
+        lines = [f"[{int(t['start'])}s] {t['text']}" for t in transcript_data]
+        if len(lines) > 450:
+            step = len(lines) / 450
+            lines = [lines[int(i * step)] for i in range(450)]
+        formatted_text = "\n".join(lines)[:12000]
+
+        try:
+            client = Groq(api_key=GROQ_API_KEY)
+            prompt = f"""
+            Analyze this YouTube transcript and find EXACTLY {target_clips} distinct viral-worthy hooks (each 20 to 40 seconds long).
+            Return ONLY a valid JSON array with no extra text:
+            [{{"title": "Catchy Title", "start": 45, "end": 75, "score": "95%"}}]
+            Transcript:
+            {formatted_text}
+            """
+            models = [
+                m.id for m in client.models.list().data
+                if not any(x in m.id.lower() for x in ["whisper", "guard", "tts", "embed", "playai"])
+            ]
+            chat_completion = client.chat.completions.create(
+                messages=[{"role": "user", "content": prompt}],
+                model=models[0],
+            )
+            raw_text = chat_completion.choices[0].message.content.strip()
+            start_idx = raw_text.find("[")
+            end_idx = raw_text.rfind("]") + 1
+            if start_idx != -1 and end_idx > start_idx:
+                hooks = json.loads(raw_text[start_idx:end_idx])
+        except Exception:
+            hooks = []
 
     clean_hooks = []
     for h in hooks:
         s = max(0, int(h.get("start", 0)))
-        e = int(h.get("end", s + 35))
+        e = min(s + 35, int(h.get("end", s + 25)))
         if e <= s:
-            e = s + 35
+            e = s + 25
         if duration > 0 and e > int(duration):
             e = int(duration)
-        if e - s >= 8:
+        if e - s >= 6:
             clean_hooks.append({
                 "title": str(h.get("title", f"Viral Highlight #{len(clean_hooks)+1}")),
                 "start": s,
@@ -265,23 +336,29 @@ def create_clips(req: VideoRequest):
                 "score": str(h.get("score", "92%"))
             })
 
-    if duration > 30 and len(clean_hooks) < target_clips:
-        segment_len = max(15, min(40, int(duration // target_clips)))
+    if duration > 10 and len(clean_hooks) < target_clips:
+        total_sec = int(duration)
+        segment_len = max(10, min(30, max(10, total_sec // target_clips)))
         cursor = 0
-        while len(clean_hooks) < target_clips and cursor + 10 < int(duration):
-            end_t = min(int(duration), cursor + segment_len)
-            clean_hooks.append({
-                "title": f"Action Highlight #{len(clean_hooks) + 1}",
-                "start": cursor,
-                "end": end_t,
-                "score": "89%"
-            })
+        while len(clean_hooks) < target_clips and cursor < total_sec:
+            end_t = min(total_sec, cursor + segment_len)
+            if end_t - cursor >= 5:
+                clean_hooks.append({
+                    "title": f"Highlight Clip #{len(clean_hooks) + 1}",
+                    "start": cursor,
+                    "end": end_t,
+                    "score": "90%"
+                })
+            if end_t >= total_sec:
+                break
             cursor += segment_len
 
     clean_hooks = clean_hooks[:target_clips]
+    if not clean_hooks:
+        raise HTTPException(status_code=400, detail="Unable to extract clips from this video.")
 
-    def render_single_clip(item):
-        idx, hook = item
+    results = []
+    for idx, hook in enumerate(clean_hooks):
         start = hook["start"]
         end = hook["end"]
         clip_filename = f"{video_id}_{ratio_tag}_clip_{idx+1}.mp4"
@@ -291,11 +368,11 @@ def create_clips(req: VideoRequest):
         build_ass_subtitles(transcript_data, start, end, hook["title"], ass_path, ratio)
 
         if ratio == "16:9":
-            geom_filter = "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2"
+            geom_filter = "scale=854:480:force_original_aspect_ratio=decrease,pad=854:480:(ow-iw)/2:(oh-ih)/2"
         elif ratio == "1:1":
-            geom_filter = "crop='min(iw,ih)':'min(iw,ih)',scale=1080:1080"
+            geom_filter = "crop='min(iw,ih)':'min(iw,ih)',scale=720:720"
         else:
-            geom_filter = "crop='min(iw,ih*9/16)':ih,scale=608:1080"
+            geom_filter = "crop='min(iw,ih*9/16)':ih,scale=480:854"
 
         try:
             vf_filter = f"{geom_filter},subtitles={ass_path}"
@@ -304,28 +381,26 @@ def create_clips(req: VideoRequest):
                 "-ss", str(start), "-to", str(end),
                 "-i", video_path,
                 "-vf", vf_filter,
-                "-c:v", "libx264", "-preset", "ultrafast", "-crf", "24", "-threads", "2",
-                "-c:a", "aac", "-b:a", "128k",
+                "-c:v", "libx264", "-preset", "ultrafast", "-crf", "26", "-threads", "1",
+                "-c:a", "aac", "-b:a", "96k",
                 clip_path
-            ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+            ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=60)
         finally:
             if os.path.exists(ass_path):
                 try:
                     os.remove(ass_path)
                 except Exception:
                     pass
+            gc.collect()
 
-        return {
+        results.append({
             "title": hook["title"],
             "score": hook["score"],
             "start": start,
             "end": end,
             "aspect_ratio": ratio,
             "url": f"/clips/{clip_filename}"
-        }
-
-    with ThreadPoolExecutor(max_workers=4) as executor:
-        results = list(executor.map(render_single_clip, enumerate(clean_hooks)))
+        })
 
     return {"clips": results, "aspect_ratio": ratio}
 
