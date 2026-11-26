@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VIP Cut Pro — AI Video Clipper Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #05020c;
+      color: #F4F4F5;
+      overflow-x: hidden;
+    }
+    .vip-wordmark {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 1;
+    }
+    #liveWallpaperCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: -2;
+      display: block;
+      pointer-events: none;
+    }
+    .game-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: radial-gradient(circle at center, transparent 48%, rgba(3, 1, 10, 0.72) 100%);
+    }
+    .dashed-dropzone-gta {
+      background-image: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' rx='18' ry='18' stroke='%23a855f7' stroke-opacity='0.45' stroke-width='2.2' stroke-dasharray='12%2c 10' stroke-dashoffset='0' stroke-linecap='round'/%3e%3c/svg%3e");
+      border-radius: 18px;
+    }
+  </style>
+</head>
+<body id="top-home" class="min-h-screen flex flex-col relative">
+
+  <!-- LIVE GTA PC GAME WALLPAPER -->
+  <canvas id="liveWallpaperCanvas" aria-hidden="true"></canvas>
+  <div class="game-vignette" aria-hidden="true"></div>
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="bg-[#090514]/80 backdrop-blur-xl border-b border-white/10 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-8">
+        <a href="#top-home" onclick="goHome(event)" class="flex items-center gap-2.5 select-none cursor-pointer">
+          <div class="w-8 h-8 bg-[#FA0F00] rounded-[5px] flex items-center justify-center shadow-sm">
+            <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M3.5 4h4.2l4.3 11.2L16.3 4h4.2l-6.6 16h-3.8L3.5 4z"/>
+            </svg>
+          </div>
+          <span class="vip-wordmark text-[24px] text-white">VIP</span>
+          <span class="text-xs font-extrabold uppercase tracking-wider bg-white/10 text-pink-200 border border-pink-500/35 px-2 py-0.5 rounded">Cut Pro</span>
+        </a>
+
+        <nav class="hidden md:flex items-center gap-6 text-[14px] font-medium text-zinc-300">
+          <a href="#top-home" onclick="goHome(event)" id="nav-home" class="nav-link text-white font-semibold border-b-2 border-[#ff2a85] py-5">Home</a>
+          <a href="#samples-section" onclick="setActiveNav('nav-samples')" id="nav-samples" class="nav-link hover:text-white transition py-5">Sample Clips</a>
+          <a href="#how-it-works" onclick="setActiveNav('nav-how')" id="nav-how" class="nav-link hover:text-white transition py-5">How It Works</a>
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-emerald-950/70 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Up to 20+ Clips
+          </span>
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <a href="#samples-section" onclick="setActiveNav('nav-samples')" class="hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-zinc-200 bg-white/5 border border-white/15 rounded-full hover:bg-white/10 transition">
+          Explore Samples
+        </a>
+        <span class="inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-white bg-white/10 border border-white/15 rounded-full">
+          VIP Studio
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- BREADCRUMB BAR -->
+  <div class="bg-[#070410]/55 backdrop-blur-md border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 py-2.5 flex items-center gap-3 text-xs text-zinc-400">
+      <a href="#top-home" onclick="goHome(event)" class="hover:text-white cursor-pointer">Home</a>
+      <span>/</span>
+      <a href="#tool-section" class="hover:text-white">Studio Tools</a>
+      <span>/</span>
+      <span class="text-white font-semibold">VIP Cut Pro</span>
+    </div>
+  </div>
+
+  <!-- HERO SECTION (Compact Original Proportions) -->
+  <main id="tool-section" class="flex-1">
+    <section class="max-w-6xl mx-auto px-4 sm:px-8 pt-10 pb-14">
+      <div class="text-center max-w-2xl mx-auto mb-10">
+        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mb-3">
+          VIP Cut Pro
+        </h1>
+        <p class="text-zinc-300 text-base">
+          Paste any long-form YouTube video link and extract up to <span class="font-semibold text-white">20+ viral shorts</span> with auto transcript captions.
+        </p>
+      </div>
+
+      <!-- 2-Column Split Card -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+
+        <!-- LEFT COLUMN: Preview Card + Timeline -->
+        <div class="lg:col-span-5 flex flex-col items-center">
+          <div id="previewContainer" class="relative w-64 sm:w-72 transition-all duration-300">
+            <div id="previewFrame" class="relative rounded-[28px] overflow-hidden shadow-2xl border border-pink-500/35 bg-[#1b0636] aspect-[4/5] transition-all duration-300">
+              <video
+                src="/clips/gta_sample_1.mp4"
+                poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 540 675'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%231b0636'/%3E%3Cstop offset='55%25' stop-color='%23ff2a85'/%3E%3Cstop offset='100%25' stop-color='%2309090b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='540' height='675' fill='url(%23g)'/%3E%3Ccircle cx='270' cy='290' r='115' fill='%23facc15' opacity='0.85'/%3E%3Crect x='50' y='250' width='80' height='180' fill='%2309090b'/%3E%3Crect x='150' y='200' width='95' height='230' fill='%2309090b'/%3E%3Crect x='295' y='190' width='100' height='240' fill='%2309090b'/%3E%3Crect x='415' y='240' width='75' height='190' fill='%2309090b'/%3E%3Crect x='0' y='430' width='540' height='245' fill='%2309090b'/%3E%3Ctext x='270' y='535' fill='%23ffffff' font-family='Arial,sans-serif' font-weight='900' font-size='34' text-anchor='middle'%3EGTA VI CLIP PREVIEW%3C/text%3E%3C/svg%3E"
+                autoplay muted loop playsinline
+                class="w-full h-full object-cover">
+              </video>
+              <div class="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent pointer-events-none"></div>
+
+              <div id="previewBadge" class="absolute top-3.5 left-3.5 bg-[#090514]/85 backdrop-blur-sm text-white text-[11px] font-bold px-3 py-1 rounded-full shadow border border-white/15">
+                🔥 9:16 Vertical • Captions
+              </div>
+
+              <div class="absolute bottom-3.5 right-3.5 bg-black/75 backdrop-blur-md text-white text-xs font-extrabold tracking-wider px-3 py-1 rounded-md border border-white/20">
+                MP4
+              </div>
+            </div>
+
+            <!-- Floating Scissors Badge -->
+            <div class="absolute -bottom-4 -left-4 w-14 h-14 rounded-full bg-[#120826] text-white flex items-center justify-center shadow-xl border-2 border-pink-500/40">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="6" cy="6" r="3"></circle>
+                <circle cx="6" cy="18" r="3"></circle>
+                <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
+                <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
+                <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Timeline Scrubber -->
+          <div class="mt-7 w-64 sm:w-72 bg-[#0d081c]/85 backdrop-blur-md border border-white/15 rounded-xl p-2 shadow-md flex items-center gap-1.5 relative">
+            <div class="h-8 flex-1 rounded-lg overflow-hidden grid grid-cols-5 gap-0.5 bg-zinc-800">
+              <div class="bg-gradient-to-br from-indigo-500 to-purple-600 opacity-85"></div>
+              <div class="bg-gradient-to-br from-amber-400 to-orange-500"></div>
+              <div class="bg-gradient-to-br from-emerald-400 to-teal-600"></div>
+              <div class="bg-gradient-to-br from-rose-500 to-pink-600"></div>
+              <div class="bg-gradient-to-br from-sky-400 to-blue-600 opacity-85"></div>
+            </div>
+            <div class="absolute left-12 right-12 top-1.5 bottom-1.5 border-2 border-[#00f0ff] rounded-lg pointer-events-none shadow-sm"></div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: URL Box + Video Size + Clip Count -->
+        <div class="lg:col-span-7">
+          <div class="bg-[#0b0618]/72 backdrop-blur-xl rounded-[26px] shadow-2xl border border-white/15 p-4 sm:p-5">
+            <div class="dashed-dropzone-gta p-6 sm:p-8 text-center">
+              <h2 class="text-xl sm:text-2xl font-bold text-white mb-2">
+                Paste a YouTube video link
+              </h2>
+              <p class="text-sm text-zinc-300 mb-5">
+                or <button type="button" onclick="fillSampleUrl('https://youtu.be/Cz3AaDWQ_Fs')" class="text-cyan-300 font-semibold hover:underline">try a sample video link</button> to test instantly
+              </p>
+
+              <!-- URL Input Field -->
+              <div class="max-w-lg mx-auto mb-4">
+                <div class="relative flex items-center">
+                  <span class="absolute left-4 text-zinc-400">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+                    </svg>
+                  </span>
+                  <input
+                    id="ytUrl"
+                    type="text"
+                    placeholder="https://www.youtube.com/watch?v=..."
+                    class="w-full pl-11 pr-4 py-3.5 bg-[#06030f]/85 border border-white/15 rounded-xl text-sm text-white placeholder-zinc-400 focus:outline-none focus:border-[#ff2a85] focus:ring-2 focus:ring-[#ff2a85]/25 transition"
+                  >
+                </div>
+              </div>
+
+              <!-- VIDEO SIZE SELECTOR -->
+              <div class="max-w-lg mx-auto mb-4 bg-[#06030f]/70 border border-white/10 rounded-2xl p-3">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-zinc-300">Video Size</span>
+                  <span id="selectedSizeLabel" class="text-xs font-semibold text-pink-300">9:16 Vertical</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                  <button type="button" onclick="setAspectRatio('9:16')" id="ratio-9-16"
+                    class="ratio-btn flex items-center justify-center gap-2 py-2 px-2 rounded-xl border border-[#ff2a85] bg-[#ff2a85]/20 text-white text-xs font-bold transition cursor-pointer">
+                    <span class="w-3 h-4 rounded-[2px] border-2 border-current inline-block"></span>
+                    <span>Vertical 9:16</span>
+                  </button>
+                  <button type="button" onclick="setAspectRatio('16:9')" id="ratio-16-9"
+                    class="ratio-btn flex items-center justify-center gap-2 py-2 px-2 rounded-xl border border-white/10 bg-white/5 text-zinc-300 hover:text-white text-xs font-bold transition cursor-pointer">
+                    <span class="w-5 h-3 rounded-[2px] border-2 border-current inline-block"></span>
+                    <span>Landscape 16:9</span>
+                  </button>
+                  <button type="button" onclick="setAspectRatio('1:1')" id="ratio-1-1"
+                    class="ratio-btn flex items-center justify-center gap-2 py-2 px-2 rounded-xl border border-white/10 bg-white/5 text-zinc-300 hover:text-white text-xs font-bold transition cursor-pointer">
+                    <span class="w-3.5 h-3.5 rounded-[2px] border-2 border-current inline-block"></span>
+                    <span>Square 1:1</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- CLIP COUNT SELECTOR -->
+              <div class="max-w-lg mx-auto mb-5 bg-[#06030f]/70 border border-white/10 rounded-2xl p-3">
+                <div class="flex items-center justify-between mb-2">
+                  <label for="clipCount" class="text-xs font-bold uppercase tracking-wider text-zinc-300">Number of Clips</label>
+                  <span class="text-xs font-semibold text-cyan-300">Min 1 – Max 25</span>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="setClipCount(5)" class="clip-preset px-3 py-1 rounded-lg text-xs font-bold border border-white/15 bg-white/5 text-zinc-200 hover:border-[#ff2a85] transition cursor-pointer">5</button>
+                    <button type="button" onclick="setClipCount(10)" class="clip-preset px-3 py-1 rounded-lg text-xs font-bold border border-white/15 bg-white/5 text-zinc-200 hover:border-[#ff2a85] transition cursor-pointer">10</button>
+                    <button type="button" onclick="setClipCount(15)" class="clip-preset px-3 py-1 rounded-lg text-xs font-bold border border-white/15 bg-white/5 text-zinc-200 hover:border-[#ff2a85] transition cursor-pointer">15</button>
+                    <button type="button" onclick="setClipCount(20)" id="preset-20" class="clip-preset px-3 py-1 rounded-lg text-xs font-bold border border-[#ff2a85] bg-[#ff2a85] text-white transition cursor-pointer">20 Clips</button>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs text-zinc-400">Custom:</span>
+                    <input
+                      id="clipCount"
+                      type="number"
+                      min="1"
+                      max="25"
+                      value="20"
+                      oninput="syncPresetHighlight(this.value)"
+                      class="w-16 px-2 py-1 bg-[#0d081c] border border-white/15 rounded-lg text-sm font-bold text-center text-white focus:outline-none focus:border-[#ff2a85]"
+                    >
+                  </div>
+                </div>
+              </div>
+
+              <!-- Primary CTA Button -->
+              <button
+                onclick="generateClips()"
+                id="btnClip"
+                class="inline-flex items-center justify-center gap-2 bg-[#5258E4] hover:bg-[#4147d1] disabled:opacity-60 text-white font-semibold text-sm sm:text-base px-9 py-3.5 rounded-full shadow-md hover:shadow-lg transition cursor-pointer"
+              >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span id="btnClipText">Generate 20 Vertical Clips</span>
+              </button>
+
+              <!-- Trust Checkmarks -->
+              <div class="flex flex-wrap items-center justify-center gap-5 mt-5 pt-4 border-t border-white/10 text-xs font-medium text-zinc-300">
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-4 h-4 rounded-full bg-pink-500/20 text-pink-300 flex items-center justify-center text-[10px] font-bold">✓</span>
+                  Auto Transcript Captions
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-4 h-4 rounded-full bg-cyan-500/20 text-cyan-300 flex items-center justify-center text-[10px] font-bold">✓</span>
+                  4x Fast Parallel Export
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-4 h-4 rounded-full bg-purple-500/20 text-purple-300 flex items-center justify-center text-[10px] font-bold">✓</span>
+                  No Watermark
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Error Banner -->
+          <div id="errorBox" class="hidden mt-4 bg-red-950/85 border border-red-500/50 text-red-200 text-sm px-4 py-3 rounded-xl flex items-start gap-2.5">
+            <span class="font-bold">⚠️</span>
+            <span id="errorText"></span>
+          </div>
+
+          <!-- Loading Progress Card -->
+          <div id="statusClip" class="hidden mt-4 bg-[#0d081c]/90 border border-pink-500/40 rounded-2xl p-4 shadow-sm">
+            <div class="flex items-center gap-3">
+              <div class="w-5 h-5 border-2 border-[#ff2a85] border-t-transparent rounded-full animate-spin"></div>
+              <div class="text-left">
+                <p id="statusTitle" class="text-sm font-semibold text-white">AI is detecting viral hooks and rendering captioned clips...</p>
+                <p class="text-xs text-zinc-400">Parallel multi-core rendering is active for faster export.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GENERATED CLIPS RESULTS SECTION -->
+      <div id="resultsWrapper" class="hidden mt-14 pt-10 border-t border-white/10">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+          <div>
+            <h3 id="resultsHeading" class="text-2xl font-bold text-white">Your Generated Viral Clips</h3>
+            <p class="text-sm text-zinc-300">Ready to download and upload to YouTube Shorts, Reels, or TikTok</p>
+          </div>
+          <span id="resultsRatioBadge" class="text-xs font-semibold bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 px-3 py-1 rounded-full">
+            9:16 Vertical HD
+          </span>
+        </div>
+        <div id="resultsClip" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6"></div>
+      </div>
+    </section>
+
+    <!-- SAMPLE VIDEOS SHOWCASE SECTION -->
+    <section id="samples-section" class="bg-[#070412]/70 backdrop-blur-md border-t border-white/10 py-14">
+      <div class="max-w-6xl mx-auto px-4 sm:px-8">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-cyan-300">Showcase</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">
+              Sample Clips Made with VIP Cut Pro
+            </h2>
+            <p class="text-sm text-zinc-300 mt-1">
+              See how VIP Cut Pro extracts high-retention moments and converts them into ready-to-post shorts.
+            </p>
+          </div>
+          <button onclick="fillSampleUrl('https://youtu.be/Cz3AaDWQ_Fs')" class="self-start sm:self-auto text-sm font-semibold text-pink-200 hover:text-white bg-pink-500/15 border border-pink-500/35 hover:bg-pink-500/25 px-4 py-2 rounded-full transition cursor-pointer">
+            + Try Sample Link Now
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-7">
+          <!-- Sample 1 -->
+          <div class="bg-[#0d081c]/80 border border-white/15 rounded-2xl p-3.5 shadow-sm flex flex-col">
+            <div class="relative rounded-xl overflow-hidden bg-[#1b0636] aspect-[9/16] mb-3.5">
+              <video
+                src="/clips/gta_sample_1.mp4"
+                poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 540 960'%3E%3Cdefs%3E%3ClinearGradient id='g1' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%231b0636'/%3E%3Cstop offset='52%25' stop-color='%23ff2a85'/%3E%3Cstop offset='100%25' stop-color='%2309090b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='540' height='960' fill='url(%23g1)'/%3E%3Ccircle cx='270' cy='380' r='130' fill='%23facc15' opacity='0.85'/%3E%3Crect x='40' y='320' width='85' height='220' fill='%2309090b'/%3E%3Crect x='150' y='260' width='95' height='280' fill='%2309090b'/%3E%3Crect x='295' y='240' width='105' height='300' fill='%2309090b'/%3E%3Crect x='420' y='300' width='80' height='240' fill='%2309090b'/%3E%3Crect x='0' y='540' width='540' height='420' fill='%2309090b'/%3E%3Ctext x='270' y='710' fill='%23ffffff' font-family='Arial,sans-serif' font-weight='900' font-size='32' text-anchor='middle'%3EVICE CITY NIGHT RUN%3C/text%3E%3C/svg%3E"
+                autoplay muted loop controls playsinline
+                class="w-full h-full object-cover">
+              </video>
+              <span class="absolute top-3 left-3 bg-black/75 text-white text-[11px] font-bold px-2.5 py-1 rounded-full">🔥 97% Viral Score</span>
+              <span class="absolute top-3 right-3 bg-zinc-900/90 text-white text-[11px] font-bold px-2 py-0.5 rounded">0:45</span>
+            </div>
+            <h3 class="font-bold text-sm text-white mb-1">GTA VI — Vice City Night Run</h3>
+            <p class="text-xs text-zinc-400 mb-3">Auto-cropped to 9:16 vertical frame with peak retention hook.</p>
+            <div class="mt-auto flex items-center justify-between pt-2.5 border-t border-white/10 text-xs">
+              <span class="text-zinc-400 font-medium">Format: MP4 (9:16)</span>
+              <span class="text-cyan-300 font-semibold">Sample Clip #1</span>
+            </div>
+          </div>
+
+          <!-- Sample 2 -->
+          <div class="bg-[#0d081c]/80 border border-white/15 rounded-2xl p-3.5 shadow-sm flex flex-col">
+            <div class="relative rounded-xl overflow-hidden bg-[#2b0924] aspect-[9/16] mb-3.5">
+              <video
+                src="/clips/gta_sample_2.mp4"
+                poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 540 960'%3E%3Cdefs%3E%3ClinearGradient id='g2' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%232b0924'/%3E%3Cstop offset='52%25' stop-color='%23ff7b00'/%3E%3Cstop offset='100%25' stop-color='%2309090b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='540' height='960' fill='url(%23g2)'/%3E%3Ccircle cx='270' cy='380' r='130' fill='%23fde047' opacity='0.85'/%3E%3Crect x='40' y='320' width='85' height='220' fill='%2309090b'/%3E%3Crect x='150' y='260' width='95' height='280' fill='%2309090b'/%3E%3Crect x='295' y='240' width='105' height='300' fill='%2309090b'/%3E%3Crect x='420' y='300' width='80' height='240' fill='%2309090b'/%3E%3Crect x='0' y='540' width='540' height='420' fill='%2309090b'/%3E%3Ctext x='270' y='710' fill='%23ffffff' font-family='Arial,sans-serif' font-weight='900' font-size='32' text-anchor='middle'%3EHIGH SPEED CHASE%3C/text%3E%3C/svg%3E"
+                autoplay muted loop controls playsinline
+                class="w-full h-full object-cover">
+              </video>
+              <span class="absolute top-3 left-3 bg-black/75 text-white text-[11px] font-bold px-2.5 py-1 rounded-full">⚡ 95% Viral Score</span>
+              <span class="absolute top-3 right-3 bg-zinc-900/90 text-white text-[11px] font-bold px-2 py-0.5 rounded">0:38</span>
+            </div>
+            <h3 class="font-bold text-sm text-white mb-1">GTA VI — High-Speed Highway Chase</h3>
+            <p class="text-xs text-zinc-400 mb-3">Extracted from a full gameplay stream using AI hook detection.</p>
+            <div class="mt-auto flex items-center justify-between pt-2.5 border-t border-white/10 text-xs">
+              <span class="text-zinc-400 font-medium">Format: MP4 (9:16)</span>
+              <span class="text-cyan-300 font-semibold">Sample Clip #2</span>
+            </div>
+          </div>
+
+          <!-- Sample 3 -->
+          <div class="bg-[#0d081c]/80 border border-white/15 rounded-2xl p-3.5 shadow-sm flex flex-col">
+            <div class="relative rounded-xl overflow-hidden bg-[#081c3a] aspect-[9/16] mb-3.5">
+              <video
+                src="/clips/gta_sample_3.mp4"
+                poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 540 960'%3E%3Cdefs%3E%3ClinearGradient id='g3' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23081c3a'/%3E%3Cstop offset='52%25' stop-color='%23a855f7'/%3E%3Cstop offset='100%25' stop-color='%2309090b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='540' height='960' fill='url(%23g3)'/%3E%3Ccircle cx='270' cy='380' r='130' fill='%2338bdf8' opacity='0.85'/%3E%3Crect x='40' y='320' width='85' height='220' fill='%2309090b'/%3E%3Crect x='150' y='260' width='95' height='280' fill='%2309090b'/%3E%3Crect x='295' y='240' width='105' height='300' fill='%2309090b'/%3E%3Crect x='420' y='300' width='80' height='240' fill='%2309090b'/%3E%3Crect x='0' y='540' width='540' height='420' fill='%2309090b'/%3E%3Ctext x='270' y='710' fill='%23ffffff' font-family='Arial,sans-serif' font-weight='900' font-size='32' text-anchor='middle'%3EMISSION PASSED +99%3C/text%3E%3C/svg%3E"
+                autoplay muted loop controls playsinline
+                class="w-full h-full object-cover">
+              </video>
+              <span class="absolute top-3 left-3 bg-black/75 text-white text-[11px] font-bold px-2.5 py-1 rounded-full">🚀 93% Viral Score</span>
+              <span class="absolute top-3 right-3 bg-zinc-900/90 text-white text-[11px] font-bold px-2 py-0.5 rounded">0:52</span>
+            </div>
+            <h3 class="font-bold text-sm text-white mb-1">GTA VI — Mission Passed Highlight</h3>
+            <p class="text-xs text-zinc-400 mb-3">Smart center-crop keeps the main gameplay action locked in frame.</p>
+            <div class="mt-auto flex items-center justify-between pt-2.5 border-t border-white/10 text-xs">
+              <span class="text-zinc-400 font-medium">Format: MP4 (9:16)</span>
+              <span class="text-cyan-300 font-semibold">Sample Clip #3</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS SECTION (Compact 3 Cards) -->
+    <section id="how-it-works" class="max-w-6xl mx-auto px-4 sm:px-8 py-14">
+      <h2 class="text-2xl font-extrabold text-center text-white mb-8">How VIP Cut Pro Works</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-[#0d081c]/80 backdrop-blur-md border border-white/15 rounded-2xl p-6 shadow-sm">
+          <div class="w-9 h-9 rounded-lg bg-pink-500/20 text-pink-300 font-extrabold flex items-center justify-center mb-3">1</div>
+          <h3 class="font-bold text-white mb-1">Paste YouTube Link</h3>
+          <p class="text-sm text-zinc-400">Copy the URL of any YouTube video, choose Vertical, Landscape, or Square size, and pick up to 25 clips.</p>
+        </div>
+        <div class="bg-[#0d081c]/80 backdrop-blur-md border border-white/15 rounded-2xl p-6 shadow-sm">
+          <div class="w-9 h-9 rounded-lg bg-cyan-500/20 text-cyan-300 font-extrabold flex items-center justify-center mb-3">2</div>
+          <h3 class="font-bold text-white mb-1">AI Hooks + Captions</h3>
+          <p class="text-sm text-zinc-400">VIP AI selects the top engaging moments and burns bold yellow & white subtitles from the transcript.</p>
+        </div>
+        <div class="bg-[#0d081c]/80 backdrop-blur-md border border-white/15 rounded-2xl p-6 shadow-sm">
+          <div class="w-9 h-9 rounded-lg bg-purple-500/20 text-purple-300 font-extrabold flex items-center justify-center mb-3">3</div>
+          <h3 class="font-bold text-white mb-1">Download MP4 Clips</h3>
+          <p class="text-sm text-zinc-400">Fast 4x parallel FFmpeg renders every clip cleanly with zero watermark, ready for instant download.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-[#05020b]/85 border-t border-white/10 py-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-400">
+      <a href="#top-home" onclick="goHome(event)" class="flex items-center gap-2 cursor-pointer">
+        <div class="w-5 h-5 bg-[#FA0F00] rounded-[3px] flex items-center justify-center">
+          <svg class="w-3 h-3 text-white" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M3.5 4h4.2l4.3 11.2L16.3 4h4.2l-6.6 16h-3.8L3.5 4z"/>
+          </svg>
+        </div>
+        <span class="vip-wordmark text-sm text-white">VIP</span>
+        <span class="font-bold text-pink-300">Cut Pro</span>
+        <span>• AI Video Clipper Studio</span>
+      </a>
+      <p>Powered by Groq AI & FFmpeg</p>
+    </div>
+  </footer>
+
+  <script>
+    // 60 FPS Live GTA Vice City Highway Wallpaper
+    (function initLiveWallpaper() {
+      const canvas = document.getElementById("liveWallpaperCanvas");
+      const ctx = canvas.getContext("2d");
+
+      let width = canvas.width = window.innerWidth;
+      let height = canvas.height = window.innerHeight;
+      let mouseX = 0, mouseY = 0;
+      let targetMouseX = 0, targetMouseY = 0;
+      let roadScroll = 0;
+      let lastTime = performance.now();
+
+      window.addEventListener("resize", () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      });
+
+      window.addEventListener("mousemove", (e) => {
+        targetMouseX = (e.clientX / width - 0.5) * 2;
+        targetMouseY = (e.clientY / height - 0.5) * 2;
+      });
+
+      const stars = Array.from({ length: 80 }, () => ({
+        x: Math.random(),
+        y: Math.random() * 0.55,
+        r: Math.random() * 1.5 + 0.4,
+        phase: Math.random() * Math.PI * 2,
+        speed: Math.random() * 1.6 + 0.6
+      }));
+
+      const particles = Array.from({ length: 42 }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.5,
+        vy: -Math.random() * 0.7 - 0.2,
+        size: Math.random() * 2.4 + 1,
+        color: ["#ff2a85", "#00f0ff", "#facc15", "#a855f7"][Math.floor(Math.random() * 4)],
+        alpha: Math.random() * 0.55 + 0.25
+      }));
+
+      const buildings = [];
+      let bx = -120;
+      while (bx < 2600) {
+        const bw = 48 + Math.random() * 68;
+        const bh = 75 + Math.random() * 170;
+        const hasAntenna = Math.random() > 0.58;
+        const neonColor = ["#ff2a85", "#00f0ff", "#facc15", "#a855f7"][Math.floor(Math.random() * 4)];
+        const winRows = Math.floor(bh / 18);
+        const winCols = Math.max(2, Math.floor(bw / 16));
+        const windows = [];
+        for (let r = 1; r < winRows; r++) {
+          for (let c = 0; c < winCols; c++) {
+            if (Math.random() > 0.55) {
+              windows.push({
+                rx: 8 + c * 14,
+                ry: 12 + r * 16,
+                lit: Math.random() > 0.2,
+                color: Math.random() > 0.3 ? "rgba(250, 204, 21, 0.4)" : "rgba(0, 240, 255, 0.42)"
+              });
+            }
+          }
+        }
+        buildings.push({ x: bx, w: bw, h: bh, hasAntenna, neonColor, windows });
+        bx += bw + 6 + Math.random() * 14;
+      }
+
+      function drawScene(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        mouseX += (targetMouseX - mouseX) * 0.05;
+        mouseY += (targetMouseY - mouseY) * 0.05;
+        roadScroll = (roadScroll + dt * 1.0) % 1;
+
+        const horizonY = height * 0.63 + mouseY * 16;
+        const vanishX = width * 0.5 + mouseX * 42;
+
+        // Sky
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+        skyGrad.addColorStop(0, "#05020d");
+        skyGrad.addColorStop(0.52, "#130629");
+        skyGrad.addColorStop(1, "#2a0a3d");
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, width, horizonY + 4);
+
+        // Stars
+        stars.forEach(s => {
+          const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(now * 0.0015 * s.speed + s.phase));
+          ctx.fillStyle = `rgba(255, 255, 255, ${twinkle * 0.75})`;
+          ctx.beginPath();
+          ctx.arc((s.x * width + mouseX * 12 + width) % width, s.y * horizonY, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Vice City Sunset Orb
+        const sunX = vanishX + width * 0.16;
+        const sunY = horizonY - Math.min(130, height * 0.16);
+        const sunR = Math.min(130, width * 0.11);
+        const sunGrad = ctx.createLinearGradient(sunX, sunY - sunR, sunX, sunY + sunR);
+        sunGrad.addColorStop(0, "rgba(253, 224, 71, 0.72)");
+        sunGrad.addColorStop(0.48, "rgba(255, 123, 0, 0.55)");
+        sunGrad.addColorStop(1, "rgba(255, 42, 133, 0.08)");
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+        ctx.fillStyle = sunGrad;
+        ctx.fill();
+        ctx.fillStyle = "#1c0730";
+        for (let i = 0; i < 5; i++) {
+          ctx.fillRect(sunX - sunR, sunY + sunR * (0.15 + i * 0.17), sunR * 2, 3 + i * 2.2);
+        }
+        ctx.restore();
+
+        // City Skyline
+        const parallaxShift = mouseX * 32;
+        buildings.forEach((b, idx) => {
+          const drawX = ((b.x + parallaxShift) % 2400) - 120;
+          if (drawX > width + 80 || drawX + b.w < -80) return;
+          const topY = horizonY - b.h;
+
+          ctx.fillStyle = "#080414";
+          ctx.fillRect(drawX, topY, b.w, b.h + 2);
+
+          ctx.fillStyle = b.neonColor;
+          ctx.globalAlpha = 0.65;
+          ctx.fillRect(drawX + 3, topY + 2, b.w - 6, 2.5);
+          ctx.globalAlpha = 1;
+
+          if (b.hasAntenna) {
+            ctx.fillStyle = "#18102b";
+            ctx.fillRect(drawX + b.w * 0.5 - 1, topY - 24, 2, 24);
+            if (Math.sin(now * 0.004 + idx) > 0.2) {
+              ctx.fillStyle = "#ff2a55";
+              ctx.beginPath();
+              ctx.arc(drawX + b.w * 0.5, topY - 25, 2.3, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          b.windows.forEach(w => {
+            if (!w.lit) return;
+            ctx.fillStyle = w.color;
+            ctx.fillRect(drawX + w.rx, topY + w.ry, 6, 8);
+          });
+        });
+
+        // Ground & 3D Highway
+        const groundGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+        groundGrad.addColorStop(0, "#090418");
+        groundGrad.addColorStop(1, "#030108");
+        ctx.fillStyle = groundGrad;
+        ctx.fillRect(0, horizonY, width, height - horizonY);
+
+        const roadTopHalfW = Math.max(24, width * 0.025);
+        const roadBotHalfW = Math.max(260, width * 0.42);
+
+        ctx.beginPath();
+        ctx.moveTo(vanishX - roadTopHalfW, horizonY);
+        ctx.lineTo(vanishX + roadTopHalfW, horizonY);
+        ctx.lineTo(vanishX + roadBotHalfW, height);
+        ctx.lineTo(vanishX - roadBotHalfW, height);
+        ctx.closePath();
+        const roadGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+        roadGrad.addColorStop(0, "#120929");
+        roadGrad.addColorStop(1, "#070410");
+        ctx.fillStyle = roadGrad;
+        ctx.fill();
+
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#ff2a85";
+        ctx.beginPath();
+        ctx.moveTo(vanishX - roadTopHalfW, horizonY);
+        ctx.lineTo(vanishX - roadBotHalfW, height);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#00f0ff";
+        ctx.beginPath();
+        ctx.moveTo(vanishX + roadTopHalfW, horizonY);
+        ctx.lineTo(vanishX + roadBotHalfW, height);
+        ctx.stroke();
+
+        const numSegments = 14;
+        for (let i = 0; i < numSegments; i++) {
+          const t1 = Math.pow((i + roadScroll) / numSegments, 2.15);
+          const t2 = Math.pow((i + roadScroll + 0.48) / numSegments, 2.15);
+          const y1 = horizonY + t1 * (height - horizonY);
+          const y2 = horizonY + Math.min(1, t2) * (height - horizonY);
+
+          ctx.strokeStyle = `rgba(168, 85, 247, ${0.08 + t1 * 0.22})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(0, y1);
+          ctx.lineTo(width, y1);
+          ctx.stroke();
+
+          ctx.strokeStyle = `rgba(250, 204, 21, ${0.25 + t1 * 0.75})`;
+          ctx.lineWidth = 2 + t1 * 7;
+          ctx.beginPath();
+          ctx.moveTo(vanishX, y1);
+          ctx.lineTo(vanishX, y2);
+          ctx.stroke();
+
+          if (i % 2 === 0 && t1 > 0.04) {
+            const halfW = roadTopHalfW + t1 * (roadBotHalfW - roadTopHalfW);
+            const poleH = 14 + t1 * 130;
+            const leftX = vanishX - halfW - 14 - t1 * 38;
+            const rightX = vanishX + halfW + 14 + t1 * 38;
+
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.28)";
+            ctx.lineWidth = 1.5 + t1 * 2.5;
+            ctx.beginPath();
+            ctx.moveTo(leftX, y1);
+            ctx.lineTo(leftX, y1 - poleH);
+            ctx.moveTo(rightX, y1);
+            ctx.lineTo(rightX, y1 - poleH);
+            ctx.stroke();
+
+            ctx.fillStyle = "#ff2a85";
+            ctx.beginPath();
+            ctx.arc(leftX, y1 - poleH, 2 + t1 * 4.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "#00f0ff";
+            ctx.beginPath();
+            ctx.arc(rightX, y1 - poleH, 2 + t1 * 4.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        const horGrad = ctx.createLinearGradient(0, 0, width, 0);
+        horGrad.addColorStop(0, "rgba(0, 240, 255, 0.15)");
+        horGrad.addColorStop(0.5, "rgba(255, 42, 133, 0.9)");
+        horGrad.addColorStop(1, "rgba(0, 240, 255, 0.15)");
+        ctx.fillStyle = horGrad;
+        ctx.fillRect(0, horizonY - 1.5, width, 3);
+
+        particles.forEach(p => {
+          p.x += p.vx + mouseX * 0.3;
+          p.y += p.vy;
+          if (p.y < -10) { p.y = height + 10; p.x = Math.random() * width; }
+          if (p.x < -10) p.x = width + 10;
+          if (p.x > width + 10) p.x = -10;
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        requestAnimationFrame(drawScene);
+      }
+
+      requestAnimationFrame(drawScene);
+    })();
+
+    // UI & API Logic
+    let currentAspectRatio = "9:16";
+
+    function setAspectRatio(ratio) {
+      currentAspectRatio = ratio;
+      const map = {
+        "9:16": { id: "ratio-9-16", label: "9:16 Vertical", frameClass: "aspect-[4/5]", containerClass: "w-64 sm:w-72", badge: "🔥 9:16 Vertical • Captions" },
+        "16:9": { id: "ratio-16-9", label: "16:9 Landscape", frameClass: "aspect-video", containerClass: "w-72 sm:w-80", badge: "🖥️ 16:9 Landscape • Captions" },
+        "1:1":  { id: "ratio-1-1",  label: "1:1 Square", frameClass: "aspect-square", containerClass: "w-64 sm:w-72", badge: "🔲 1:1 Square • Captions" }
+      };
+
+      document.querySelectorAll(".ratio-btn").forEach(btn => {
+        btn.className = "ratio-btn flex items-center justify-center gap-2 py-2 px-2 rounded-xl border border-white/10 bg-white/5 text-zinc-300 hover:text-white text-xs font-bold transition cursor-pointer";
+      });
+
+      const selected = map[ratio];
+      document.getElementById(selected.id).className = "ratio-btn flex items-center justify-center gap-2 py-2 px-2 rounded-xl border border-[#ff2a85] bg-[#ff2a85]/20 text-white text-xs font-bold transition cursor-pointer";
+      document.getElementById("selectedSizeLabel").innerText = selected.label;
+
+      document.getElementById("previewContainer").className = `relative ${selected.containerClass} transition-all duration-300`;
+      document.getElementById("previewFrame").className = `relative rounded-[28px] overflow-hidden shadow-2xl border border-pink-500/35 bg-[#1b0636] ${selected.frameClass} transition-all duration-300`;
+      document.getElementById("previewBadge").innerText = selected.badge;
+
+      updateGenerateBtnLabel();
+    }
+
+    function updateGenerateBtnLabel() {
+      const num = Math.max(1, Math.min(25, parseInt(document.getElementById("clipCount").value) || 20));
+      const typeName = currentAspectRatio === "16:9" ? "Landscape" : (currentAspectRatio === "1:1" ? "Square" : "Vertical");
+      document.getElementById("btnClipText").innerText = `Generate ${num} ${typeName} Clip${num > 1 ? 's' : ''}`;
+    }
+
+    function setActiveNav(activeId) {
+      document.querySelectorAll(".nav-link").forEach(link => {
+        if (link.id === activeId) {
+          link.className = "nav-link text-white font-semibold border-b-2 border-[#ff2a85] py-5";
+        } else {
+          link.className = "nav-link hover:text-white transition py-5";
+        }
+      });
+    }
+
+    function goHome(e) {
+      if (e) e.preventDefault();
+      hideError();
+      setActiveNav("nav-home");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (window.location.hash) {
+        history.replaceState(null, "", window.location.pathname);
+      }
+    }
+
+    function setClipCount(val) {
+      document.getElementById("clipCount").value = val;
+      syncPresetHighlight(val);
+    }
+
+    function syncPresetHighlight(val) {
+      const num = Math.max(1, Math.min(25, parseInt(val) || 20));
+      updateGenerateBtnLabel();
+      document.querySelectorAll(".clip-preset").forEach(btn => {
+        const btnVal = parseInt(btn.innerText);
+        if (btnVal === num) {
+          btn.className = "clip-preset px-3 py-1 rounded-lg text-xs font-bold border border-[#ff2a85] bg-[#ff2a85] text-white transition cursor-pointer";
+        } else {
+          btn.className = "clip-preset px-3 py-1 rounded-lg text-xs font-bold border border-white/15 bg-white/5 text-zinc-200 hover:border-[#ff2a85] transition cursor-pointer";
+        }
+      });
+    }
+
+    function fillSampleUrl(sampleLink) {
+      const input = document.getElementById("ytUrl");
+      input.value = sampleLink;
+      document.getElementById("tool-section").scrollIntoView({ behavior: "smooth" });
+      setTimeout(() => input.focus(), 350);
+    }
+
+    function showError(msg) {
+      const box = document.getElementById("errorBox");
+      document.getElementById("errorText").innerText = msg;
+      box.classList.remove("hidden");
+    }
+
+    function hideError() {
+      document.getElementById("errorBox").classList.add("hidden");
+    }
+
+    async function generateClips() {
+      hideError();
+      const url = document.getElementById("ytUrl").value.trim();
+      const numClips = Math.max(1, Math.min(25, parseInt(document.getElementById("clipCount").value) || 20));
+      if (!url) {
+        showError("Please paste a valid YouTube video link first!");
+        return;
+      }
+
+      const btn = document.getElementById("btnClip");
+      const status = document.getElementById("statusClip");
+      const statusTitle = document.getElementById("statusTitle");
+      const resultsWrapper = document.getElementById("resultsWrapper");
+      const results = document.getElementById("resultsClip");
+
+      btn.disabled = true;
+      statusTitle.innerText = `VIP Cut Pro is generating ${numClips} (${currentAspectRatio}) clips with burned-in captions...`;
+      status.classList.remove("hidden");
+      resultsWrapper.classList.add("hidden");
+      results.innerHTML = "";
+
+      try {
+        const res = await fetch("/api/clip", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url, num_clips: numClips, aspect_ratio: currentAspectRatio })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Failed to generate clips. Please try again.");
+
+        const usedRatio = data.aspect_ratio || currentAspectRatio;
+        const aspectClass = usedRatio === "16:9" ? "aspect-video" : (usedRatio === "1:1" ? "aspect-square" : "aspect-[9/16]");
+        results.className = usedRatio === "16:9"
+          ? "grid grid-cols-1 md:grid-cols-2 gap-6"
+          : "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6";
+
+        document.getElementById("resultsHeading").innerText = `Your ${data.clips.length} Captioned Clips (${usedRatio})`;
+        document.getElementById("resultsRatioBadge").innerText = `${usedRatio} HD + Captions`;
+
+        data.clips.forEach((clip, i) => {
+          results.innerHTML += `
+            <div class="bg-[#0d081c]/85 border border-white/15 rounded-2xl p-3.5 shadow-sm flex flex-col">
+              <div class="relative rounded-xl overflow-hidden bg-black ${aspectClass} mb-3">
+                <video src="${clip.url}" controls playsinline class="w-full h-full object-cover"></video>
+                <span class="absolute top-3 left-3 bg-black/80 text-white text-[11px] font-bold px-2.5 py-1 rounded-full">🔥 ${clip.score} Viral</span>
+                <span class="absolute top-3 right-3 bg-zinc-900/90 text-white text-[11px] font-bold px-2 py-0.5 rounded">#${i + 1}</span>
+              </div>
+              <h4 class="font-bold text-sm text-white mb-1 line-clamp-2">${clip.title}</h4>
+              <p class="text-xs text-zinc-400 mb-3">Timestamp: ${clip.start}s – ${clip.end}s • ${usedRatio}</p>
+              <a href="${clip.url}" download class="mt-auto inline-flex items-center justify-center gap-2 bg-[#5258E4] hover:bg-[#4147d1] text-white text-center py-2.5 rounded-full text-xs font-semibold shadow-sm transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                Download Clip #${i + 1}
+              </a>
+            </div>
+          `;
+        });
+
+        resultsWrapper.classList.remove("hidden");
+        resultsWrapper.scrollIntoView({ behavior: "smooth" });
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        btn.disabled = false;
+        status.classList.add("hidden");
+      }
+    }
+  </script>
+</body>
+</html>

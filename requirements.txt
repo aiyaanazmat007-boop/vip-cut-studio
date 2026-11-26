@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+yt-dlp
+youtube-transcript-api
+groq
+imageio-ffmpeg
