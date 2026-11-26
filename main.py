@@ -165,6 +165,35 @@ def get_transcript(video_id: str, url: str):
 
     return []
 
+def download_youtube_video(url: str, video_path: str) -> str | None:
+    client_attempts = [
+        "youtube:player_client=tv,web_embedded,web",
+        "youtube:player_client=mweb,android",
+        "youtube:player_client=default",
+    ]
+    last_err = ""
+    for client_arg in client_attempts:
+        if os.path.exists(video_path):
+            try:
+                os.remove(video_path)
+            except Exception:
+                pass
+        dl = subprocess.run([
+            sys.executable, "-m", "yt_dlp",
+            "--ffmpeg-location", FFMPEG_PATH,
+            "--no-playlist",
+            "--no-warnings",
+            "--extractor-args", client_arg,
+            "-f", "best[height<=480][ext=mp4]/best[height<=720][ext=mp4]/best[ext=mp4]/best",
+            "-o", video_path, url
+        ], capture_output=True, text=True, timeout=120)
+        if dl.returncode == 0 and os.path.exists(video_path) and os.path.getsize(video_path) > 10000:
+            return None
+        combined = (dl.stderr or dl.stdout or "").strip()
+        if combined:
+            last_err = combined.splitlines()[-1]
+    return last_err or "YouTube blocked requests from cloud server IP."
+
 def get_video_duration(video_path: str) -> float:
     res = subprocess.run([FFMPEG_PATH, "-i", video_path], capture_output=True, text=True)
     match = re.search(r"Duration:\s*(\d+):(\d+):(\d+\.\d+)", res.stderr)
@@ -273,17 +302,12 @@ def create_clips(req: VideoRequest):
 
     video_path = f"downloads/{video_id}.mp4"
     if not os.path.exists(video_path):
-        dl = subprocess.run([
-            sys.executable, "-m", "yt_dlp",
-            "--ffmpeg-location", FFMPEG_PATH,
-            "--no-playlist",
-            "--extractor-args", "youtube:player_client=android,web",
-            "-f", "best[height<=480][ext=mp4]/best[height<=720][ext=mp4]/best[ext=mp4]/best",
-            "-o", video_path, req.url
-        ], capture_output=True, text=True, timeout=120)
-        if dl.returncode != 0 or not os.path.exists(video_path):
-            err_msg = (dl.stderr or dl.stdout or "Download blocked by YouTube").strip().splitlines()[-1]
-            raise HTTPException(status_code=400, detail=f"YouTube download failed on cloud server: {err_msg}")
+        err_msg = download_youtube_video(req.url, video_path)
+        if err_msg:
+            raise HTTPException(
+                status_code=400,
+                detail=f"YouTube blocked Render cloud server ({err_msg}). Run locally on your PC or use a tunnel so YouTube doesn't block datacenter IPs."
+            )
 
     duration = get_video_duration(video_path)
 
